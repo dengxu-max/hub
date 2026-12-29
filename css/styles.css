@@ -8,7 +8,7 @@ button,summary{color:var(--muted);border:none;background:transparent;padding:6px
 button:hover,summary:hover,button.active{color:var(--ink)}
 button.active{font-weight:600}
 button:focus-visible,summary:focus-visible,a:focus-visible{outline:1px solid;border-radius:3px;outline-offset:2px}
-button.primary,button.outline{padding:7px 17px;border-radius:7px;border:1px solid var(--ink);background:var(--ink);color:white;font-weight:500}
+button.primary,button.outline,.extras>button.active{padding:7px 17px;border-radius:7px;border:1px solid var(--ink);background:var(--ink);color:white;font-weight:500}
 button.primary:hover{background:#343434}
 button.outline{background:white;color:var(--ink);border-color:var(--line)}
 button.outline:hover{border-color:var(--ink)}

@@ -96,7 +96,7 @@
   addEventListener('resize',()=>{grow($('#compose'));grow($('#body'));});
   // 一级栏目和筛选状态留在原处，详情只保存路径与进入前的滚动位置。
   const trail=[];
-  let owner='',sample='';
+  let owner='',sample='',onlyTranscript=false;
   function openDetail(k,id){
     if(!find(k,id))return;
     trail.push({k,id,y:window.scrollY||0});
@@ -110,7 +110,7 @@
     source?.focus({preventScroll:true});
   }
   function navigate(next){
-    trail.length=0;owner=sample='';
+    trail.length=0;owner=sample='';onlyTranscript=false;
     key=next; writer=''; drawer=false; query=tag=kind=status=''; paid=false;
     render();scrollTo(0,0);
   }
@@ -183,7 +183,12 @@ ${e(draft)}</textarea>
   function library(){
     const nav=tabs('sub',groups[tab()].map(k=>[k,names[k]]),key);
     let extras='';
-    if(key==='breakdowns')extras=tabs('sample',[['','全部类型'],...H.sampleTypes.map(t=>[t,t])],sample,'pills samples')+ownerFilters()+btn('sort',byRatio?'按时间排序':'按倍数排序');
+    if(key==='breakdowns'){
+      const transcriptTotal=data.breakdowns.filter(x=>hasText(x.transcript)).length;
+      extras=tabs('sample',[['','全部类型'],...H.sampleTypes.map(t=>[t,t])],sample,'pills samples')+ownerFilters()+
+        btn('sort',byRatio?'按时间排序':'按倍数排序')+
+        btn('onlyTranscript','只看有逐字稿 ('+transcriptTotal+')','',onlyTranscript?'active':'outline');
+    }
     if(key==='radar')extras=`<label><input id="recent" type="checkbox" ${recent?'checked':''}>近 30 天</label>
       <label><input id="paid" type="checkbox" ${paid?'checked':''}>只看有付费需求信号</label>`;
     if(key==='reviews'){
@@ -255,7 +260,7 @@ ${e(draft)}</textarea>
         const type=x.brand&&sampleType(x)==='商单植入'?'商单':sampleType(x);
         const multiple=H.multiple(x,data);
         const performance=multiple?score(multiple,'x'):filled(x.likes)?x.likes+' 赞':'';
-        badges=[find('benchmarks',x.benchmarkId)?.name,[type,x.brand].filter(hasText).join('·'),join(performance,engagement(x))];
+        badges=[find('benchmarks',x.benchmarkId)?.name,[type,x.brand].filter(hasText).join('·'),join(performance,engagement(x)),hasText(x.transcript)?'含逐字稿':''];
         summary=takeaway(x);
         quick=original(x.url);
         break;
@@ -322,6 +327,7 @@ ${e(draft)}</textarea>
       if(!match(x))return false;
       if(key==='radar')return (!paid||x.paid)&&(!recent||!x.date||x.date>=H.date(cutoff)&&x.date<=H.date());
       if(key==='breakdowns'&&sample&&sampleType(x)!==sample)return false;
+      if(key==='breakdowns'&&onlyTranscript&&!hasText(x.transcript))return false;
       if(key==='breakdowns'&&owner)return owner==='none'?!find('benchmarks',x.benchmarkId):owner==='id:'+x.benchmarkId;
       return true;
     });
@@ -444,7 +450,7 @@ ${e(draft)}</textarea>
           .map(([name,label])=>fact(label,x[name])).join('')||'<p class="outlineHint">可补充封面、开场、中段和读者追问。</p>';
         body+=highlight('conversion','延伸到我的选题',x.myTopic);
         if(hasText(x.transcript)){
-          body+=`<details class="fold transcript"><summary><span>口播逐字稿</span></summary>
+          body+=`<details class="fold transcript" open><summary><span>口播逐字稿</span></summary>
             ${row(meta(x.transcribedAt),btn('copyTranscript','复制逐字稿',id,'outline',k))}
             <pre>${e(x.transcript)}</pre></details>`;
         }
@@ -823,6 +829,7 @@ ${e(p.body)}</textarea><aside ${drawer?'':'hidden'}>${drawer?references():''}</a
       case 'detail':return openDetail(k,id);
       case 'return':return returnDetail();
       case 'sample':sample=id;return render();
+      case 'onlyTranscript':onlyTranscript=!onlyTranscript;return render();
       case 'toTopic':return toTopic(k,x);
       case 'addAngle':case 'editAngle':case 'deleteAngle':case 'anglePlan':return angleAction(act,id);
       case 'owner':owner=id;return render();
